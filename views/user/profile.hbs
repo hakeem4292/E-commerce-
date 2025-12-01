@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Profile – LoopStore</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+  <link rel="stylesheet" href="/user/profile.css" />
+  <style>
+    /* Notification Styles */
+    .notification-container {
+      position: relative;
+      margin-right: 15px;
+    }
+
+    .notification-icon {
+      position: relative;
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      color: #333;
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 50%;
+      transition: all 0.3s ease;
+    }
+
+    .notification-icon:hover {
+      background-color: #f5f5f5;
+    }
+
+    .notification-badge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: #e74c3c;
+      color: white;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+
+    .notification-dropdown {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      width: 350px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      z-index: 1000;
+      display: none;
+    }
+
+    .notification-dropdown.active {
+      display: block;
+    }
+
+    .notification-header {
+      padding: 15px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: between;
+      align-items: center;
+    }
+
+    .notification-header h4 {
+      margin: 0;
+      flex: 1;
+    }
+
+    .notification-list {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .notification-item {
+      padding: 12px 15px;
+      border-bottom: 1px solid #f5f5f5;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .notification-item:hover {
+      background-color: #f9f9f9;
+    }
+
+    .notification-item.unread {
+      background-color: #f0f7ff;
+    }
+
+    .notification-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #333;
+    }
+
+    .notification-message {
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .notification-time {
+      font-size: 0.8rem;
+      color: #999;
+    }
+
+    .notification-actions {
+      padding: 10px 15px;
+      border-top: 1px solid #eee;
+      text-align: center;
+    }
+
+    .mark-all-read {
+      background: none;
+      border: none;
+      color: #3498db;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .mark-all-read:hover {
+      text-decoration: underline;
+    }
+
+    .empty-notifications {
+      padding: 20px;
+      text-align: center;
+      color: #999;
+    }
+
+    .notification-item.read {
+      opacity: 0.7;
+    }
+  </style>
+</head>
+
+<body>
+<!-- ================= NAVBAR ================= -->
+<nav class="main-nav">
+  <div class="container">
+      
+    <!-- LOGO -->
+    <a href="/" class="navbar-brand">
+      <i class="bi bi-bag-fill logo-icon"></i>
+      <span class="logo-text">LoopStore</span>
+    </a>
+
+    <!-- NAV LINKS -->
+    <ul class="nav-links">
+      <li><a href="/"><i class="bi bi-house-door"></i> Home</a></li>
+      <li><a href="/allproducts"><i class="bi bi-grid"></i> Products</a></li>
+      <li><a href="/contact"><i class="bi bi-envelope"></i> Contact</a></li>
+    </ul>
+
+    <!-- RIGHT SIDE -->
+    <div class="nav-right">
+      <!-- Notification Icon -->
+      <div class="notification-container">
+        <button class="notification-icon" id="notificationIcon">
+          <i class="bi bi-bell"></i>
+          <span class="notification-badge" id="notificationBadge" style="display: none;">0</span>
+        </button>
+        <div class="notification-dropdown" id="notificationDropdown">
+          <div class="notification-header">
+            <h4>Notifications</h4>
+            <button class="mark-all-read" id="markAllRead">Mark all read</button>
+          </div>
+          <div class="notification-list" id="notificationList">
+            <!-- Notifications will be dynamically inserted here -->
+            <div class="empty-notifications">
+              <i class="bi bi-bell" style="font-size: 2rem; margin-bottom: 10px;"></i>
+              <p>No notifications yet</p>
+            </div>
+          </div>
+          <div class="notification-actions">
+            <a href="/notifications" style="color: #3498db; text-decoration: none;">View All Notifications</a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/cart" class="cart-icon">
+        <i class="bi bi-cart3"></i>
+        <span class="badge">{{cartCount}}</span>
+      </a>
+
+      <a href="/logout" class="logout-btn">Logout</a>
+
+    </div>
+
+  </div>
+</nav>
+
+  <!-- ================= PROFILE SECTION ================= -->
+  <main class="profile-section">
+    <div class="container profile-wrapper">
+      <!-- LEFT SIDEBAR -->
+      <aside class="sidebar">
+        <div class="user-card">
+          <div class="avatar">{{data.name.[0]}}</div>
+          <h3>{{data.name}}</h3>
+          <p class="email">{{data.email}}</p>
+          <div class="user-stats">
+            <div class="stat-item">
+              <span class="stat-number">{{wishlistcount}}</span>
+              <span class="stat-label">Wishlist</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-number">{{ordercount}}</span>
+              <span class="stat-label">Orders</span>
+            </div>
+          </div>
+        </div>
+
+        <nav class="side-nav">
+          <a href="#profile" class="tab-link active">
+            <i class="bi bi-person"></i> 
+            <span>Profile</span>
+          </a>
+          <a href="#wishlist" class="tab-link">
+            <i class="bi bi-heart"></i> 
+            <span>Wishlist</span>
+            {{#if wishlistCount}}<span class="nav-badge">{{wishlistCount}}</span>{{/if}}
+          </a>
+          <a href="#orders" class="tab-link">
+            <i class="bi bi-box"></i> 
+            <span>My Orders</span>
+            {{#if orderCount}}<span class="nav-badge">{{orderCount}}</span>{{/if}}
+          </a>
+          <a href="#editProfile" class="tab-link">
+            <i class="bi bi-pencil"></i> 
+            <span>Edit Profile</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- RIGHT CONTENT AREA -->
+      <section class="content-area">
+        <!-- PROFILE TAB -->
+        <div class="tab-content active" id="profile">
+          <div class="tab-header">
+            <h2>Personal Information</h2>
+            <p>Manage your personal details and account information</p>
+          </div>
+          <div class="info-grid">
+            <div class="info-card">
+              <div class="info-icon">
+                <i class="bi bi-person-circle"></i>
+              </div>
+              <div class="info-content">
+                <h4>Full Name</h4>
+                <p>{{data.name}}</p>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-icon">
+                <i class="bi bi-envelope"></i>
+              </div>
+              <div class="info-content">
+                <h4>Email Address</h4>
+                <p>{{data.email}}</p>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-icon">
+                <i class="bi bi-telephone"></i>
+              </div>
+              <div class="info-content">
+                <h4>Phone Number</h4>
+                <p>{{#if data.phone}}{{data.phone}}{{else}}Not provided{{/if}}</p>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-icon">
+                <i class="bi bi-calendar"></i>
+              </div>
+              <div class="info-content">
+                <h4>Member Since</h4>
+                <p>{{formatDate data.createdAt "dd-mm-yyyy"}}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- WISHLIST TAB -->
+        <div class="tab-content" id="wishlist">
+          <div class="tab-header">
+            <h2>My Wishlist</h2>
+            <p>Your favorite products saved for later</p>
+          </div>
+          {{#if items}}
+          <div class="product-grid">
+            {{#each items}}
+            <div class="product-card">
+              <div class="product-image">
+                <img src="{{this.product.images.[0]}}" alt="{{this.product.name}}" />
+                <button class="wishlist-remove" data-product-id="{{this.product._id}}" title="Remove from wishlist">
+                  <i class="bi bi-heart-fill"></i>
+                </button>
+              </div>
+              <p class="category">{{this.product.category.name}}</p>
+              <h3 class="product-title">{{this.product.name}}</h3>
+              <div class="price-section">
+                <span class="price">₹{{this.product.price}}</span>
+                {{#if this.product.originalPrice}}
+                <span class="original-price">₹{{this.product.originalPrice}}</span>
+                {{/if}}
+              </div>
+              <div class="card-actions">
+                <a href="/cart/add/{{this.product._id}}" class="btn-primary">
+                  <i class="bi bi-cart-plus"></i> Add to Cart
+                </a>
+                <a href="/singlepage/{{this.product._id}}" class="btn-secondary">View Details</a>
+              </div>
+            </div>
+            {{/each}}
+          </div>
+          {{else}}
+          <div class="empty-state">
+            <i class="bi bi-heart"></i>
+            <h3>Your wishlist is empty</h3>
+            <p>Start adding products you love to your wishlist</p>
+            <a href="/products" class="btn-primary">Browse Products</a>
+          </div>
+          {{/if}}
+        </div>
+
+        <!-- ORDERS TAB -->
+       <div class="tab-content" id="orders">
+  <div class="tab-header">
+    <h2>My Orders</h2>
+    <p>Track and manage your orders</p>
+  </div>
+
+  {{#if orders}}
+  <div class="orders-container">
+
+    {{#each orders}}
+    <div class="order-card">
+
+      <!-- Order Header -->
+      <div class="order-header">
+        <div class="order-info">
+          <h4>Order #{{this._id}}</h4>
+          <p class="order-date">Placed on {{formatDate this.createdAt}}</p>
+        </div>
+        <div class="order-status {{this.status}}">
+          <span>{{this.status}}</span>
+        </div>
+      </div>
+
+      <!-- Items -->
+      <div class="order-items">
+
+        {{#each this.items}}
+        <div class="order-item">
+
+          <img src="{{this.product.images.[0]}}" alt="{{this.product.name}}" />
+
+          <div class="item-details">
+            <h5>{{this.product.name}}</h5>
+            <p class="item-category">{{this.product.category.name}}</p>
+
+            <div class="item-meta">
+              <span>Qty: {{this.quantity}}</span>
+              <span class="item-price">₹{{this.priceAtPurchase}} each</span>
+            </div>
+          </div>
+
+          <div class="item-total">
+            <span>₹{{multiply this.quantity this.priceAtPurchase}}</span>
+
+            <!-- Show Review Button Only if Delivered -->
+            {{#if (eq ../this.status "Delivered")}}
+              <a href="/review/{{this.product._id}}" class="btn-outline">Write Review</a>
+            {{/if}}
+          </div>
+
+        </div>
+        {{/each}}
+
+      </div>
+
+      <!-- Footer -->
+      <div class="order-footer">
+        <div class="order-total">
+          <strong>Total: ₹{{this.totalPrice}}</strong>
+        </div>
+      </div>
+
+    </div>
+    {{/each}}
+
+  </div>
+
+  {{else}}
+
+  <!-- Empty State -->
+  <div class="empty-state">
+    <i class="bi bi-box"></i>
+    <h3>No orders yet</h3>
+    <p>Your order history will appear here</p>
+    <a href="/products" class="btn-primary">Start Shopping</a>
+  </div>
+
+  {{/if}}
+</div>
+
+
+        <!-- EDIT PROFILE TAB -->
+        <div class="tab-content" id="editProfile">
+          <div class="tab-header">
+            <h2>Edit Profile</h2>
+            <p>Update your personal information</p>
+          </div>
+          <form method="POST" class="edit-form">
+            <div class="form-group">
+              <label for="name">Full Name</label>
+              <input type="text" id="name" name="name" value="{{data.name}}" required />
+              <i class="bi bi-person input-icon"></i>
+            </div>
+            
+            <div class="form-group">
+              <label for="email">Email Address</label>
+              <input type="email" id="email" name="email" value="{{data.email}}" required />
+              <i class="bi bi-envelope input-icon"></i>
+            </div>
+            
+            <div class="form-group">
+              <label for="phone">Phone Number</label>
+              <input type="tel" id="phone" name="phone" value="{{data.phone}}" />
+              <i class="bi bi-telephone input-icon"></i>
+            </div>
+            
+            <div class="form-actions">
+              <button type="reset" class="btn-secondary">Cancel</button>
+              <button type="submit" class="btn-primary">
+                <i class="bi bi-check-lg"></i> Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    document.querySelectorAll(".tab-link").forEach((btn) => {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+
+        document.querySelectorAll(".tab-link").forEach((i) => i.classList.remove("active"));
+        document.querySelectorAll(".tab-content").forEach((tab) => tab.classList.remove("active"));
+
+        this.classList.add("active");
+        document.querySelector(this.getAttribute("href")).classList.add("active");
+      });
+    });
+
+    // Wishlist remove functionality
+    document.querySelectorAll('.wishlist-remove').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const productId = this.getAttribute('data-product-id');
+        if (confirm('Remove this item from your wishlist?')) {
+          window.location.href = `/wishlist/remove/${productId}`;
+        }
+      });
+    });
+
+    // Notification System
+    class NotificationSystem {
+      constructor() {
+        this.notifications = JSON.parse(localStorage.getItem('userNotifications')) || [];
+        this.unreadCount = this.notifications.filter(n => !n.read).length;
+        this.init();
+      }
+
+      init() {
+        this.renderNotifications();
+        this.setupEventListeners();
+        this.updateBadge();
+      }
+
+      setupEventListeners() {
+        // Toggle dropdown
+        document.getElementById('notificationIcon').addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.getElementById('notificationDropdown').classList.toggle('active');
+        });
+
+        // Mark all as read
+        document.getElementById('markAllRead').addEventListener('click', () => {
+          this.markAllAsRead();
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', () => {
+          document.getElementById('notificationDropdown').classList.remove('active');
+        });
+
+        // Prevent dropdown close when clicking inside
+        document.getElementById('notificationDropdown').addEventListener('click', (e) => {
+          e.stopPropagation();
+        });
+      }
+
+      addNotification(title, message, orderId, status) {
+        const newNotification = {
+          id: Date.now(),
+          title,
+          message,
+          orderId,
+          status,
+          timestamp: new Date(),
+          read: false
+        };
+
+        this.notifications.unshift(newNotification);
+        this.saveToStorage();
+        this.renderNotifications();
+        this.updateBadge();
+        this.showNotificationToast(newNotification);
+      }
+
+      markAsRead(notificationId) {
+        const notification = this.notifications.find(n => n.id === notificationId);
+        if (notification && !notification.read) {
+          notification.read = true;
+          this.saveToStorage();
+          this.renderNotifications();
+          this.updateBadge();
+        }
+      }
+
+      markAllAsRead() {
+        this.notifications.forEach(notification => {
+          notification.read = true;
+        });
+        this.saveToStorage();
+        this.renderNotifications();
+        this.updateBadge();
+      }
+
+      renderNotifications() {
+        const container = document.getElementById('notificationList');
+        
+        if (this.notifications.length === 0) {
+          container.innerHTML = `
+            <div class="empty-notifications">
+              <i class="bi bi-bell" style="font-size: 2rem; margin-bottom: 10px;"></i>
+              <p>No notifications yet</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = this.notifications.map(notification => `
+          <div class="notification-item ${notification.read ? 'read' : 'unread'}" 
+               onclick="notificationSystem.markAsRead(${notification.id})">
+            <div class="notification-title">${notification.title}</div>
+            <div class="notification-message">${notification.message}</div>
+            <div class="notification-time">${this.formatTime(notification.timestamp)}</div>
+          </div>
+        `).join('');
+      }
+
+      updateBadge() {
+        const badge = document.getElementById('notificationBadge');
+        this.unreadCount = this.notifications.filter(n => !n.read).length;
+        
+        if (this.unreadCount > 0) {
+          badge.textContent = this.unreadCount > 99 ? '99+' : this.unreadCount;
+          badge.style.display = 'flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+
+      showNotificationToast(notification) {
+        // Create toast element
+        const toast = document.createElement('div');
+        toast.className = 'notification-toast';
+        toast.style.cssText = `
+          position: fixed;
+          top: 20px;
+          right: 20px;
+          background: white;
+          border-left: 4px solid #3498db;
+          padding: 15px;
+          border-radius: 4px;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+          z-index: 10000;
+          max-width: 300px;
+          animation: slideIn 0.3s ease;
+        `;
+
+        toast.innerHTML = `
+          <div style="font-weight: 600; margin-bottom: 5px;">${notification.title}</div>
+          <div style="font-size: 0.9rem; color: #666;">${notification.message}</div>
+          <div style="font-size: 0.8rem; color: #999; margin-top: 5px;">${this.formatTime(notification.timestamp)}</div>
+        `;
+
+        document.body.appendChild(toast);
+
+        // Remove toast after 5 seconds
+        setTimeout(() => {
+          toast.style.animation = 'slideOut 0.3s ease';
+          setTimeout(() => {
+            if (toast.parentNode) {
+              toast.parentNode.removeChild(toast);
+            }
+          }, 300);
+        }, 5000);
+      }
+
+      formatTime(timestamp) {
+        const now = new Date();
+        const time = new Date(timestamp);
+        const diff = now - time;
+        
+        if (diff < 60000) return 'Just now';
+        if (diff < 3600000) return `${Math.floor(diff / 60000)} min ago`;
+        if (diff < 86400000) return `${Math.floor(diff / 3600000)} hours ago`;
+        return time.toLocaleDateString();
+      }
+
+      saveToStorage() {
+        localStorage.setItem('userNotifications', JSON.stringify(this.notifications));
+      }
+    }
+
+    // Initialize notification system
+    const notificationSystem = new NotificationSystem();
+
+    // Add CSS animations
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+      @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+
+    // WebSocket connection
+    const ws = new WebSocket("ws://localhost:4000/?userId={{userId}}");
+
+    ws.onopen = () => console.log("WS Connected");
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      console.log("WS DATA RECEIVED:", data);
+
+      // ORDER STATUS UPDATE (USER)
+      if (data.type === "order_status_update") {
+        // Add notification instead of showing alert
+        notificationSystem.addNotification(
+          'Order Status Updated',
+          `Your order #${data.orderId} is now ${data.status}`,
+          data.orderId,
+          data.status
+        );
+
+        // Play notification sound
+        const audio = new Audio("/sounds/notification.mp3");
+        audio.play().catch(() => {});
+
+        // Update status in HTML if exists
+        const statusEl = document.getElementById(`order-status-${data.orderId}`);
+        if (statusEl) statusEl.textContent = data.status;
+      }
+    };
+  </script>
+</body>
+</html>
